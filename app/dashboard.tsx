@@ -175,7 +175,16 @@ export default function Dashboard() {
         body: JSON.stringify({ completed: nextCompleted }),
       });
       if (!response.ok) throw new Error();
-      setNotice(nextCompleted ? "Отмечено выполненным" : "Возвращено в работу");
+      const result = (await response.json()) as { notificationSent?: boolean | null };
+      setNotice(
+        nextCompleted && result.notificationSent === true
+          ? "Готово — Влада получила уведомление"
+          : nextCompleted && result.notificationSent === false
+            ? "Готово, но уведомление в Telegram не отправилось"
+            : nextCompleted
+              ? "Отмечено выполненным"
+              : "Возвращено в работу",
+      );
     } catch {
       setNotice("Изменение не сохранилось");
       await loadTasks(password, true);
