@@ -1,5 +1,11 @@
 import { isDashboardAuthorized, unauthorized } from "../../../../lib/auth";
-import { deleteTask, setTaskCompleted } from "../../../../lib/tasks";
+import {
+  deleteTask,
+  getSetting,
+  getTask,
+  setTaskCompleted,
+} from "../../../../lib/tasks";
+import { sendTelegramMessage } from "../../../../lib/telegram";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -16,9 +22,28 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (typeof body.completed !== "boolean") {
     return Response.json({ error: "Не указан статус" }, { status: 400 });
   }
+  const previousTask = await getTask(id);
+  if (!previousTask) {
+    return Response.json({ error: "Поручение не найдено" }, { status: 404 });
+  }
   const task = await setTaskCompleted(id, body.completed);
   if (!task) return Response.json({ error: "Поручение не найдено" }, { status: 404 });
-  return Response.json({ task });
+
+  let notificationSent: boolean | null = null;
+  if (body.completed && !previousTask.completed && task.source === "telegram") {
+    const chatId = task.sourceChatId ?? (await getSetting("telegram_chat_id"));
+    notificationSent = false;
+    if (chatId) {
+      try {
+        await sendTelegramMessage(chatId, `Задача готова ✓\n\n${task.title}`);
+        notificationSent = true;
+      } catch (error) {
+        console.error("Failed to send task completion notification", error);
+      }
+    }
+  }
+
+  return Response.json({ task, notificationSent });
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
