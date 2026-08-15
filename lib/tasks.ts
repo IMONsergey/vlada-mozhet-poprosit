@@ -7,6 +7,7 @@ type TaskRow = {
   created_by_name: string;
   source: string;
   source_user_id: string | null;
+  source_chat_id: string | null;
   created_at: string;
   completed_at: string | null;
 };
@@ -18,6 +19,7 @@ export type Task = {
   createdByName: string;
   source: string;
   sourceUserId: string | null;
+  sourceChatId: string | null;
   createdAt: string;
   completedAt: string | null;
 };
@@ -30,6 +32,7 @@ function mapTask(row: TaskRow): Task {
     createdByName: row.created_by_name,
     source: row.source,
     sourceUserId: row.source_user_id,
+    sourceChatId: row.source_chat_id,
     createdAt: row.created_at,
     completedAt: row.completed_at,
   };
@@ -45,6 +48,7 @@ export async function listTasks(filter: "open" | "done" | "all" = "all") {
         : "";
   const result = await DB.prepare(
     `SELECT id, title, completed, created_by_name, source, source_user_id,
+            source_chat_id,
             created_at, completed_at
        FROM tasks
        ${where}
@@ -100,6 +104,7 @@ export async function createTask(input: {
 
     const existing = await DB.prepare(
       `SELECT id, title, completed, created_by_name, source, source_user_id,
+              source_chat_id,
               created_at, completed_at
          FROM tasks
         WHERE source_chat_id = ? AND source_message_id = ?`,
@@ -114,6 +119,7 @@ export async function createTask(input: {
     `INSERT INTO tasks (title, created_by_name, source, source_user_id)
      VALUES (?, ?, ?, ?)
      RETURNING id, title, completed, created_by_name, source, source_user_id,
+               source_chat_id,
                created_at, completed_at`,
   )
     .bind(
@@ -134,9 +140,23 @@ export async function setTaskCompleted(id: number, completed: boolean) {
         SET completed = ?, completed_at = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE NULL END
       WHERE id = ?
       RETURNING id, title, completed, created_by_name, source, source_user_id,
+                source_chat_id,
                 created_at, completed_at`,
   )
     .bind(completed ? 1 : 0, completed ? 1 : 0, id)
+    .first<TaskRow>();
+  return row ? mapTask(row) : null;
+}
+
+export async function getTask(id: number) {
+  const { DB } = getRuntime();
+  const row = await DB.prepare(
+    `SELECT id, title, completed, created_by_name, source, source_user_id,
+            source_chat_id, created_at, completed_at
+       FROM tasks
+      WHERE id = ?`,
+  )
+    .bind(id)
     .first<TaskRow>();
   return row ? mapTask(row) : null;
 }
