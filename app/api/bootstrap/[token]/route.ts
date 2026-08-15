@@ -14,20 +14,17 @@ export async function GET(request: Request, context: RouteContext) {
   await callTelegram("setWebhook", {
     url: `${origin}/api/telegram/webhook`,
     secret_token: requireRuntimeSecret("TELEGRAM_WEBHOOK_SECRET"),
-    allowed_updates: ["message", "callback_query"],
+    allowed_updates: ["message"],
     drop_pending_updates: true,
   });
   await Promise.all([
     callTelegram("setMyCommands", {
       commands: [
         { command: "start", description: "Подключить бота" },
-        { command: "list", description: "Показать открытые поручения" },
-        { command: "done", description: "Отметить поручение выполненным" },
-        { command: "help", description: "Показать подсказку" },
       ],
     }),
     callTelegram("setMyDescription", {
-      description: "Поручения Влады сразу попадают в общий список.",
+      description: "Напишите поручение — бот сообщит, когда оно будет выполнено.",
     }),
   ]);
   await setSetting("webhook_configured_at", new Date().toISOString());
