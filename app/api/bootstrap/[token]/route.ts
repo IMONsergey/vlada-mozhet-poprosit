@@ -15,7 +15,7 @@ export async function GET(request: Request, context: RouteContext) {
     url: `${origin}/api/telegram/webhook`,
     secret_token: requireRuntimeSecret("TELEGRAM_WEBHOOK_SECRET"),
     allowed_updates: ["message"],
-    drop_pending_updates: true,
+    drop_pending_updates: false,
   });
   await Promise.all([
     callTelegram("setMyCommands", {
